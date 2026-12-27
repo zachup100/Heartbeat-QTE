@@ -4,12 +4,15 @@ export interface Settings {
   level: Level;
   speed: number;
   size: string;
+  customSize: number;
   beats: number;
   pairGap: number;
   beatGap: number;
 }
 
-const preset = (level: Level, speed: number, size: string, beats: number, pairGap: number, beatGap: number): Settings => ({ level, speed, size, beats, pairGap, beatGap });
+const DEFAULT_CUSTOM_SIZE = 20;
+
+const preset = (level: Level, speed: number, size: string, beats: number, pairGap: number, beatGap: number): Settings => ({ level, speed, size, customSize: DEFAULT_CUSTOM_SIZE, beats, pairGap, beatGap });
 
 const PRESETS: Record<Exclude<Level, "custom">, Settings> = {
   easy: preset("easy", 10, "large", 16, 800, 2000),
@@ -42,14 +45,17 @@ export function readSharedSettings(search: string): Settings {
   return {
     level: "custom",
     speed: num("speed", 1, 10, DEFAULTS.speed),
-    size: ["small", "medium", "large"].includes(size) ? size : DEFAULTS.size,
+    size: ["small", "medium", "large", "custom"].includes(size) ? size : DEFAULTS.size,
+    customSize: num("scale", 0, 100, DEFAULTS.customSize),
     beats: Math.round(num("beats", 3, 60, DEFAULTS.beats)),
     pairGap: num("pair", 150, 800, DEFAULTS.pairGap),
     beatGap: num("gap", 500, 2000, DEFAULTS.beatGap),
   };
 }
 
-export function buildShareUrl(s: Settings): string {
+export function buildShareUrl(settings: Settings): string {
+  // The slider value only matters while the custom size is selected.
+  const s = settings.size === "custom" ? settings : { ...settings, customSize: DEFAULT_CUSTOM_SIZE };
   const url = new URL(window.location.href);
   url.hash = "";
   // Only use the short preset form if the values really match it. On a fresh page
@@ -57,7 +63,7 @@ export function buildShareUrl(s: Settings): string {
   const preset = s.level === "custom" ? undefined : PRESETS[s.level];
   const matches = preset && (["speed", "size", "beats", "pairGap", "beatGap"] as const).every((key) => preset[key] === s[key]);
   url.search = new URLSearchParams(
-    !matches ? { level: "custom", speed: String(s.speed), size: s.size, beats: String(s.beats), pair: String(s.pairGap), gap: String(s.beatGap) } : { level: s.level },
+    !matches ? { level: "custom", speed: String(s.speed), size: s.size, beats: String(s.beats), pair: String(s.pairGap), gap: String(s.beatGap), ...(s.size === "custom" ? { scale: String(Math.round(s.customSize * 100) / 100) } : {}) } : { level: s.level },
   ).toString();
   // Untouched startup settings need no parameters at all.
   if (JSON.stringify(s) === JSON.stringify(DEFAULTS)) url.search = "";

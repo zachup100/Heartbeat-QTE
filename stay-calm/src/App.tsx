@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import Beat from "./Beat";
+import Beat, { getBeatDimensions, getCustomSizeRange } from "./Beat";
 import React from "react";
 import SoundEffect from "./SoundEffect";
 import BeatPreview from "./BeatPreview";
@@ -21,6 +21,7 @@ function App() {
 
   const [animSpeed, setAnimSpeed] = useState<number>(shared.speed);
   const [typeBeat, setTypeBeat] = useState<string>(shared.size);
+  const [customSize, setCustomSize] = useState<number>(shared.customSize);
   const [pairBeatGap, setPairBeatGap] = useState<number>(shared.pairGap);
   const [beatGap, setBeatGap] = useState<number>(shared.beatGap);
   const [repetition, setRepetition] = useState<number>(shared.beats);
@@ -44,7 +45,7 @@ function App() {
   }, [shared]);
 
   const handleShare = async () => {
-    const url = buildShareUrl({ level: levelRef.current, speed: animSpeed, size: typeBeat, beats: repetition, pairGap: pairBeatGap, beatGap });
+    const url = buildShareUrl({ level: levelRef.current, speed: animSpeed, size: typeBeat, customSize, beats: repetition, pairGap: pairBeatGap, beatGap });
     try {
       await navigator.clipboard.writeText(url);
       setShareLabel("Copied!");
@@ -173,6 +174,14 @@ function App() {
     setTypeBeat(val);
   };
 
+  const sizeRange = getCustomSizeRange();
+
+  const handleCustomSizeSlider = (event: React.ChangeEvent<HTMLInputElement>) => {
+    handleOrangeButton();
+    const px = Number(event.target.value);
+    setCustomSize(((px - sizeRange.min) / (sizeRange.max - sizeRange.min)) * 100);
+  };
+
   const handleCustomRepetition = (event: React.ChangeEvent<HTMLInputElement>) => {
     handleOrangeButton();
 
@@ -224,18 +233,18 @@ function App() {
       const addFirstBeat = () => {
         const uniqueId = Date.now() + beatCounter;
 
-        setBeats((prevBeats) => [...prevBeats, <Beat key={uniqueId} ref={(el) => (beatRefs.current[beatCounter] = el)} type={typeBeat} animationSpeed={animSpeed} data-index={beatCounter} />]);
+        setBeats((prevBeats) => [...prevBeats, <Beat key={uniqueId} ref={(el) => (beatRefs.current[beatCounter] = el)} type={typeBeat} customSize={customSize} animationSpeed={animSpeed} data-index={beatCounter} />]);
         beatCounter++;
       };
 
       const addBeatPair = () => {
         const uniqueId = Date.now() + beatCounter;
 
-        setBeats((prevBeats) => [...prevBeats, <Beat key={uniqueId} ref={(el) => (beatRefs.current[beatCounter] = el)} type={typeBeat} animationSpeed={animSpeed} data-index={beatCounter} />]);
+        setBeats((prevBeats) => [...prevBeats, <Beat key={uniqueId} ref={(el) => (beatRefs.current[beatCounter] = el)} type={typeBeat} customSize={customSize} animationSpeed={animSpeed} data-index={beatCounter} />]);
         beatCounter++;
 
         const secondBeatTimeout = setTimeout(() => {
-          setBeats((prevBeats) => [...prevBeats, <Beat key={uniqueId + 1} ref={(el) => (beatRefs.current[beatCounter] = el)} type={typeBeat} animationSpeed={animSpeed} data-index={beatCounter} />]);
+          setBeats((prevBeats) => [...prevBeats, <Beat key={uniqueId + 1} ref={(el) => (beatRefs.current[beatCounter] = el)} type={typeBeat} customSize={customSize} animationSpeed={animSpeed} data-index={beatCounter} />]);
           beatCounter++;
 
           if (beatCounter < repetition) {
@@ -271,7 +280,7 @@ function App() {
         timeoutsRef.current = [];
       };
     }
-  }, [isActive, animSpeed, typeBeat, pairBeatGap, beatGap, repetition]);
+  }, [isActive, animSpeed, typeBeat, customSize, pairBeatGap, beatGap, repetition]);
 
   const checkBeatPosition = () => {
     if (spaceBarAllowed) {
@@ -517,14 +526,26 @@ function App() {
                 <input type="radio" className="size" id="largeRadio" name="radioSize" value={typeBeat} checked={typeBeat === "large"} onChange={() => handleCustomSize("large")} />
                 <label htmlFor="radioSize">Large</label>
               </div>
+
+              <div className="radioLabel">
+                <input type="radio" className="size" id="customRadio" name="radioSize" value={typeBeat} checked={typeBeat === "custom"} onChange={() => handleCustomSize("custom")} />
+                <label htmlFor="customRadio">Custom</label>
+              </div>
             </div>
+
+            {typeBeat === "custom" && (
+              <div className="speedDiv">
+                <h3>Beat Custom Size:</h3>
+                <input type="range" id="sizeRange" className="rangeInput" min={sizeRange.min} max={sizeRange.max} step={1} value={parseInt(getBeatDimensions("custom", customSize).width, 10)} onChange={handleCustomSizeSlider} />
+              </div>
+            )}
 
             <div className="repetitionDiv">
               <h3>Number of beats:</h3>
               <input type="number" id="repetitionInput" className="repetition" min={3} max={60} step={1} value={repetition} onChange={handleCustomRepetition} />
             </div>
 
-            <BeatPreview type={typeBeat} animationSpeed={animSpeed} />
+            <BeatPreview type={typeBeat} customSize={customSize} animationSpeed={animSpeed} />
 
             <SoundEffect ref={soundEffectRef} />
           </div>

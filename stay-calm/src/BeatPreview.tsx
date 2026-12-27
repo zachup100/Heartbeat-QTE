@@ -4,9 +4,10 @@ import { BeatWave, getBeatDimensions } from "./Beat";
 interface PreviewProps {
   type: string;
   animationSpeed: number;
+  customSize: number;
 }
 
-export default function BeatPreview({ type, animationSpeed }: PreviewProps) {
+export default function BeatPreview({ type, animationSpeed, customSize }: PreviewProps) {
   const laneRef = useRef<HTMLDivElement>(null);
   const [screen, setScreen] = useState({ width: window.innerWidth, lane: 0 });
 
@@ -21,7 +22,7 @@ export default function BeatPreview({ type, animationSpeed }: PreviewProps) {
     };
   }, []);
 
-  const width = parseInt(getBeatDimensions(type).width, 10);
+  const width = parseInt(getBeatDimensions(type, customSize).width, 10);
   // In the game a beat covers the screen width plus its own width in `animationSpeed` seconds.
   // Keep the same pixels per second over the shorter preview lane.
   const duration = (animationSpeed * (screen.lane + width)) / (screen.width + width);
@@ -34,11 +35,11 @@ export default function BeatPreview({ type, animationSpeed }: PreviewProps) {
         <div className="previewMarker"></div>
         {screen.lane > 0 && (
           <div
-            key={`${type}-${animationSpeed}`}
+            key={`${type}-${animationSpeed}-${width}`}
             className="previewBeat"
             style={{ width, animation: `previewTravel ${duration}s linear infinite`, "--lane-width": `${screen.lane}px` } as CSSProperties}
           >
-            <BeatWave />
+            <BeatWave width={width} />
           </div>
         )}
       </div>

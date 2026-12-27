@@ -3,12 +3,27 @@ import { useEffect, useState, forwardRef } from "react";
 interface BeatProps {
   type: string;
   animationSpeed: number;
+  customSize: number;
 }
 
-export function getBeatDimensions(type: string) {
+// Pixel limits of the custom size slider: from "small" up to three times "large".
+export function getCustomSizeRange() {
+  return {
+    min: parseInt(getBeatDimensions("small").width, 10),
+    max: parseInt(getBeatDimensions("large").width, 10) * 3,
+  };
+}
+
+// customSize is a 0-100 position in that range, so a shared link scales to any screen.
+export function getBeatDimensions(type: string, customSize = 0): { width: string; margin: string } {
   const screenWidth = window.innerWidth;
   let width: string = "75px";
   let margin: string = "3px";
+
+  if (type === "custom") {
+    const { min, max } = getCustomSizeRange();
+    return { width: `${Math.round(min + ((max - min) * customSize) / 100)}px`, margin };
+  }
 
   if (screenWidth < 768) {
     if (type === "small") {
@@ -59,7 +74,9 @@ export function getBeatDimensions(type: string) {
   return { width, margin };
 }
 
-export function BeatWave() {
+// The wave is drawn 150px wide; stretch it to fill beats that are wider than that.
+export function BeatWave({ width }: { width: number }) {
+  const stretch = width > 150;
   return (
     <svg
       version="1.0"
@@ -67,7 +84,8 @@ export function BeatWave() {
       xmlnsXlink="http://www.w3.org/1999/xlink"
       x="0px"
       y="0px"
-      width="150px"
+      width={stretch ? "100%" : "150px"}
+      preserveAspectRatio={stretch ? "none" : undefined}
       height="73px"
       viewBox="0 0 150 73"
       enableBackground="new 0 0 150 73"
@@ -75,6 +93,7 @@ export function BeatWave() {
     >
       <polyline
         fill="none"
+        vectorEffect={stretch ? "non-scaling-stroke" : undefined}
         stroke="#00BFFF"
         strokeWidth="3"
         strokeMiterlimit="10"
@@ -84,13 +103,13 @@ export function BeatWave() {
   );
 }
 
-const Beat = forwardRef<HTMLDivElement, BeatProps>(({ type, animationSpeed }: BeatProps, ref) => {
+const Beat = forwardRef<HTMLDivElement, BeatProps>(({ type, animationSpeed, customSize }: BeatProps, ref) => {
   const [dimensions, setDimensions] = useState<{ width: string; margin: string }>({
     width: "75px",
     margin: "3px",
   });
 
-  const adjustDimensions = () => setDimensions(getBeatDimensions(type));
+  const adjustDimensions = () => setDimensions(getBeatDimensions(type, customSize));
 
   useEffect(() => {
     adjustDimensions();
@@ -98,11 +117,11 @@ const Beat = forwardRef<HTMLDivElement, BeatProps>(({ type, animationSpeed }: Be
     return () => {
       window.removeEventListener("resize", adjustDimensions);
     };
-  }, [type]);
+  }, [type, customSize]);
 
   return (
     <div className="beat" ref={ref} style={{ width: dimensions.width, margin: dimensions.margin, animation: `translation ${String(animationSpeed) + "s"} linear` }}>
-      <BeatWave />
+      <BeatWave width={parseInt(dimensions.width, 10)} />
     </div>
   );
 });
