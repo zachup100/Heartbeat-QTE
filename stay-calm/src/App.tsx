@@ -2,21 +2,27 @@ import { useEffect, useState, useRef } from "react";
 import Beat from "./Beat";
 import React from "react";
 import SoundEffect from "./SoundEffect";
+import { buildShareUrl, readSharedSettings, Level } from "./shareLink";
 
 /* App built by StarPlatinumSan, also known as Andrei Bituleanu. */
 /* It's goal is to reproduce the stay calm quick time events from The Dark Pictures Anthology Games, a series by Supermassive Games. */
 
 function App() {
+  // Read the shared link once, when the page first loads.
+  const [shared] = useState(() => readSharedSettings(window.location.search));
+  const levelRef = useRef<Level>(shared.level);
+  const [shareLabel, setShareLabel] = useState<string>("Share");
+
   const [beats, setBeats] = useState<JSX.Element[]>([]);
   const [isActive, setIsActive] = useState<boolean>(false);
   const [isDifficultyButtonDisabled, setIsDifficultyButtonDisabled] = useState<boolean>(false);
   const [spaceBarAllowed, setSpaceBarAllowed] = useState<boolean>(false);
 
-  const [animSpeed, setAnimSpeed] = useState<number>(6);
-  const [typeBeat, setTypeBeat] = useState<string>("medium");
-  const [pairBeatGap, setPairBeatGap] = useState<number>(800);
-  const [beatGap, setBeatGap] = useState<number>(2000);
-  const [repetition, setRepetition] = useState<number>(16);
+  const [animSpeed, setAnimSpeed] = useState<number>(shared.speed);
+  const [typeBeat, setTypeBeat] = useState<string>(shared.size);
+  const [pairBeatGap, setPairBeatGap] = useState<number>(shared.pairGap);
+  const [beatGap, setBeatGap] = useState<number>(shared.beatGap);
+  const [repetition, setRepetition] = useState<number>(shared.beats);
   const lvlRef = useRef<HTMLDivElement>(null);
   const timeoutsRef = useRef<number[]>([]);
   const soundEffectRef = useRef<any>(null);
@@ -28,6 +34,24 @@ function App() {
   let currentBeatIndexRef = useRef<number>(0);
 
   let beatRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // Highlight the difficulty that came from the link.
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>(".btnDiff").forEach((button) => {
+      button.style.backgroundColor = button.id === shared.level ? "orange" : "white";
+    });
+  }, [shared]);
+
+  const handleShare = async () => {
+    const url = buildShareUrl({ level: levelRef.current, speed: animSpeed, size: typeBeat, beats: repetition, pairGap: pairBeatGap, beatGap });
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareLabel("Copied!");
+      setTimeout(() => setShareLabel("Share"), 2000);
+    } catch {
+      window.prompt("Copy this link:", url);
+    }
+  };
 
   const clearBeats = () => {
     setBeats([]);
@@ -84,6 +108,7 @@ function App() {
     const allButtons = document.querySelectorAll(".btnDiff");
 
     clickedButton.style.backgroundColor = "orange";
+    levelRef.current = clickedButton.id as Level;
 
     allButtons.forEach((button) => {
       if (button !== clickedButton) {
@@ -158,6 +183,7 @@ function App() {
   };
 
   const handleOrangeButton = () => {
+    levelRef.current = "custom";
     const clickedButton = document.getElementById("custom");
     if (clickedButton) {
       clickedButton.style.backgroundColor = "orange";
@@ -502,9 +528,14 @@ function App() {
         </div>
         <header className="header">
           <h1>Heartbeat QTE - Keep Calm</h1>
-          <button className="buttonDifficulty" onClick={handleDifficulty} disabled={isDifficultyButtonDisabled}>
-            Difficulty
-          </button>
+          <div className="headerButtons">
+            <button className="buttonDifficulty" onClick={handleShare} disabled={isDifficultyButtonDisabled}>
+              {shareLabel}
+            </button>
+            <button className="buttonDifficulty" onClick={handleDifficulty} disabled={isDifficultyButtonDisabled}>
+              Difficulty
+            </button>
+          </div>
         </header>
         <div className="center">
           <div className="reflexe" id="centerReflexe" ref={centerDivRef}></div>
