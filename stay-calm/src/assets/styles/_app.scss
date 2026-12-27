@@ -28,6 +28,7 @@ body {
   position: absolute;
   width: 40rem;
   height: 100vh;
+  overflow-y: auto;
   background-color: rgba(15, 15, 15);
   right: 0;
   top: 50%;
@@ -39,6 +40,63 @@ body {
   gap: 2rem;
   padding-right: 1rem;
   padding-left: 1rem;
+}
+
+.preview {
+  width: 100%;
+  flex-shrink: 0;
+
+  .previewLane {
+    position: relative;
+    height: 6rem;
+    overflow: hidden;
+    background-color: #2c2c2c;
+  }
+
+  .previewLine,
+  .previewMarker {
+    position: absolute;
+    background-color: $blue;
+  }
+
+  .previewLine {
+    top: 50%;
+    width: 100%;
+    height: 2px;
+  }
+
+  .previewMarker {
+    left: 50%;
+    top: 25%;
+    width: 2px;
+    height: 50%;
+    z-index: 2;
+  }
+
+  .previewBeat {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #1d1d1d;
+    z-index: 1;
+
+    svg {
+      max-width: 100%;
+    }
+  }
+}
+
+@keyframes previewTravel {
+  from {
+    transform: translateX(var(--lane-width));
+  }
+  to {
+    transform: translateX(-100%);
+  }
 }
 
 .headerButtons {
@@ -397,6 +455,8 @@ body {
     flex-direction: column;
     max-width: 100%;
     height: fit-content;
+    max-height: 100vh;
+    padding-bottom: 1rem;
   }
 
   .quick {

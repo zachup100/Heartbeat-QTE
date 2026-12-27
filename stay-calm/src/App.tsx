@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import Beat from "./Beat";
 import React from "react";
 import SoundEffect from "./SoundEffect";
+import BeatPreview from "./BeatPreview";
 import { buildShareUrl, readSharedSettings, Level } from "./shareLink";
 
 /* App built by StarPlatinumSan, also known as Andrei Bituleanu. */
@@ -522,6 +523,8 @@ function App() {
               <h3>Number of beats:</h3>
               <input type="number" id="repetitionInput" className="repetition" min={3} max={60} step={1} value={repetition} onChange={handleCustomRepetition} />
             </div>
+
+            <BeatPreview type={typeBeat} animationSpeed={animSpeed} />
 
             <SoundEffect ref={soundEffectRef} />
           </div>
